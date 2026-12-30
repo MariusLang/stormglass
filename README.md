@@ -10,7 +10,7 @@ Press ⌃⌥⌘M. A small panel appears over whatever you are doing, with one ro
 
 It is for the quick look in between. Until now that meant opening Activity Monitor and working through its tables, or installing a complete monitoring tool.
 
-Stormglass has no Dock icon and no menu bar icon. While the panel is hidden, it measures nothing.
+Stormglass has no Dock icon, and an icon in the menu bar only if you want one. While the panel is hidden, it measures nothing.
 
 A storm glass is a sealed glass whose crystals were said to announce the weather. Captain Nemo has one on board the *Nautilus*. The real ones were notoriously unreliable; this one is meant to do better.
 
@@ -27,7 +27,7 @@ A storm glass is a sealed glass whose crystals were said to announce the weather
 
 With the pointer on the panel, small buttons appear: more, keep open, settings, close.
 
-An open panel closes by itself after 20 seconds, unless the pointer is on it or VoiceOver is running. The keyboard focus stays in the app you are working in.
+An open panel closes by itself after 20 seconds, unless the pointer is on it, VoiceOver is running or it was opened from the menu bar. The keyboard focus stays in the app you are working in.
 
 The first values appear after a fraction of a second. They come from a very short measurement, so they are rough and shown slightly fainter. A thin line along the bottom edge fills while they settle, which takes about two seconds. After that they update every second.
 
@@ -46,6 +46,12 @@ The figure on the left is what the whole Mac draws, including the display. The f
 If the shortcut does nothing, another app may have taken it. Stormglass cannot always detect that; record a different one.
 
 The panel follows the system's light or dark appearance. To pin it, run `defaults write de.dominikherrmann.stormglass appearance dark` (or `light`) and start Stormglass again.
+
+### In the menu bar
+
+"Show in menu bar" in Settings adds an icon to the menu bar. It is off at first. Click the icon to open the same panel right below it; it stays open until you click the icon again or anywhere else. ⇧, ⌥ and the buttons work as usual; there is no close button, as the icon does that. You can drag the panel away from the icon, but the next click opens it below the icon again.
+
+To get rid of the icon, turn the setting off, drag the icon out of the menu bar with ⌘ held, or right-click it and choose "Remove from Menu Bar". Nothing of it keeps running then.
 
 ### What the names mean
 

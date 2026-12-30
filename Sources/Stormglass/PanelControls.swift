@@ -50,6 +50,8 @@ final class HandleView: NSView {
 final class ControlsModel {
     var isPinned = false
     var isExpanded = false
+    /// Not below the menu bar icon: a click on the icon closes the panel there, and so does one elsewhere unless it is kept open.
+    var showsClose = true
     /// Set after the buttons are drawn, and not observed: views must look them up at the click, not keep a copy.
     @ObservationIgnored var onExpand: () -> Void = {}
     @ObservationIgnored var onPin: () -> Void = {}
@@ -58,9 +60,9 @@ final class ControlsModel {
     @ObservationIgnored var onHover: (Bool) -> Void = { _ in }
 }
 
-/// Four small buttons on the panel's edge, there only while the pointer is on the panel.
+/// Small buttons on the panel's edge, there only while the pointer is on the panel.
 struct ControlsView: View {
-    static let size = CGSize(width: 126, height: 30)
+    static func size(showsClose: Bool) -> CGSize { CGSize(width: showsClose ? 126 : 96, height: 30) }
     let model: ControlsModel
 
     var body: some View {
@@ -69,12 +71,14 @@ struct ControlsView: View {
                    model.isExpanded ? "chevron.up" : "chevron.down") { model.onExpand() }
             button(model.isPinned ? "Do not keep open (⌥)" : "Keep open (⌥)", model.isPinned ? "pin.fill" : "pin") { model.onPin() }
             button("Settings", "gearshape") { model.onSettings() }
-            button("Close", "xmark") { model.onClose() }
+            if model.showsClose { button("Close", "xmark") { model.onClose() } }
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: size.width, height: size.height)
         .glassEffect(.regular, in: .capsule)
         .onHover { model.onHover($0) }
     }
+
+    private var size: CGSize { Self.size(showsClose: model.showsClose) }
 
     private func button(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {

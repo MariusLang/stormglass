@@ -16,7 +16,7 @@ Texts, pictures and open points for giving Stormglass to others.
 >
 > - **Plain names.** `mds_stores` becomes "Spotlight index", with a hint on what usually keeps it busy.
 > - **Stuck apps.** An app that stops responding shows up, with how long it has been stuck.
-> - **Stays out of the way.** No Dock icon and no menu bar icon. Your keyboard focus stays where it is.
+> - **Stays out of the way.** No Dock icon, and a menu bar icon only if you want one. Your keyboard focus stays where it is.
 > - **Quiet.** While the panel is hidden, Stormglass measures nothing.
 > - **Private.** No permissions, no analytics. It goes online only to check for updates, and you can turn that off.
 >
@@ -46,6 +46,7 @@ The stills are 2880 × 1800, the video is 1920 × 1200 without sound. Readings a
 - [x] Store the notary credentials, then run `scripts/release.sh`
 - [ ] Download the zip with a browser and open it on another Mac
 - [ ] Try by hand: hold, tap, ⇧, ⌥, drag, double-click, the four buttons, the right-click menu
+- [ ] Try the menu bar icon by hand: click, click elsewhere, right-click, drag out with ⌘, turn off in Settings, second display
 - [ ] Look at the real glass on bright and dark wallpapers
 - [ ] Test on macOS 26: the energy fields per app were only checked on 27. README and website say so
 - [x] Decide on the name and the domain: getstormglass.com. "Storm Glass" is also a weather service with an API; trademarks are unchecked
