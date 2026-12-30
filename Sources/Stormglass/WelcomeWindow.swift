@@ -96,7 +96,7 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72).accessibilityHidden(true)
             Text("Welcome to Stormglass").font(.title.bold()).padding(.top, 8)
-            Text("It has no icon in the Dock or the menu bar. These keys open it, whatever app you are in:")
+            Text("It has no icon in the Dock\(preferences.showsMenuBarItem ? "" : " or the menu bar"). These keys open it, whatever app you are in:")
                 .foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.top, 6)
             keys.padding(.top, 20)
             if let problem = problem() {

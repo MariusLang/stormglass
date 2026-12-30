@@ -51,6 +51,11 @@ final class PanelController {
     var isAsleep = false { didSet { pauseChanged(from: isCovered || oldValue) } }
     private var isPaused: Bool { isCovered || isAsleep }
     private var isAnnounced = false
+    /// The icon in the menu bar the panel hangs from, if it was opened there. Lasts until the panel closes.
+    private var icon: CGRect?
+    /// How far it has been dragged from the icon. Not kept: the remembered place is the one for the shortcut.
+    private var iconOffset = CGVector.zero
+    var hangsFromIcon: Bool { icon != nil }
 
     var onHover: (() -> Void)?
     var onExpandClick: (() -> Void)?
@@ -102,7 +107,7 @@ final class PanelController {
             MainActor.assumeIsolated {
                 guard let self, self.isVisible else { return }
                 // Stay where the user put it, unless that screen is gone.
-                if !self.isPinned || !NSScreen.screens.contains(where: { $0 == self.screen }) { self.screen = NSScreen.main }
+                if !(self.isPinned || self.hangsFromIcon) || !NSScreen.screens.contains(where: { $0 == self.screen }) { self.screen = NSScreen.main }
                 self.layout()
             }
         }
@@ -127,6 +132,13 @@ final class PanelController {
         host.sizeThatFits(in: CGSize(width: 2000, height: 2000))
     }
 
+    /// To be called before `show`. A panel that is open already stays where it is.
+    func hang(from icon: CGRect) {
+        guard !isVisible else { return }
+        self.icon = icon
+        iconOffset = .zero
+    }
+
     func show(expanded: Bool) {
         timing.begin()
         model.expanded = expanded
@@ -135,13 +147,14 @@ final class PanelController {
         isCovered = false
         isAsleep = false
         isVisible = true
+        controlsModel.showsClose = !hangsFromIcon
         generation += 1
 
         isAnnounced = false
         model.snapshot = .empty
         model.stuck = []
         // The screen with keyboard focus; the pointer may rest elsewhere.
-        screen = NSScreen.main ?? NSScreen.screens.first
+        screen = icon.flatMap { icon in NSScreen.screens.first { $0.frame.intersects(icon) } } ?? NSScreen.main ?? NSScreen.screens.first
         layout()
         panel.alphaValue = reduceMotion ? 1 : 0
         panel.orderFrontRegardless()
@@ -231,12 +244,13 @@ final class PanelController {
             let centre = NSPoint(x: glass.midX, y: glass.midY)
             self.screen = NSScreen.screens.first { $0.frame.contains(centre) } ?? self.screen
             guard let screen = self.screen else { return }
-            let home = Placement.home(for: glass.size, frame: screen.frame)
-            self.preferences.panelOffset = CGVector(dx: glass.minX - home.x, dy: glass.minY - home.y)
+            let home = self.icon.map { Placement.home(for: glass.size, below: $0) }
+                ?? Placement.home(for: glass.size, frame: screen.frame)
+            self.offset = CGVector(dx: glass.minX - home.x, dy: glass.minY - home.y)
             self.layout()
         }
         handle.onDoubleClick = { [weak self] in
-            self?.preferences.panelOffset = .zero
+            self?.offset = .zero
             self?.layout()
         }
     }
@@ -267,8 +281,11 @@ final class PanelController {
 
     /// Across the upper edge near the right corner, where they cover neither a name nor a figure.
     private func placeControls() {
-        let glass = shield.frame, size = ControlsView.size
-        controls.setFrame(NSRect(x: glass.maxX - size.width - 18, y: glass.maxY - size.height * 0.4,
+        let glass = shield.frame, size = ControlsView.size(showsClose: controlsModel.showsClose)
+        var y = glass.maxY - size.height * 0.4
+        // Right below the icon they would cover the menu bar, so there they sit on the lower edge.
+        if hangsFromIcon, let screen, y + size.height > screen.visibleFrame.maxY { y = glass.minY - size.height * 0.6 }
+        controls.setFrame(NSRect(x: glass.maxX - size.width - 18, y: y,
                                  width: size.width, height: size.height), display: true)
     }
 
@@ -276,6 +293,7 @@ final class PanelController {
         guard isVisible else { return }
         setPinned(false)
         isVisible = false
+        icon = nil
         isDragging = false
         pointerIsOnPanel = false
         pointerIsOnControls = false
@@ -294,6 +312,11 @@ final class PanelController {
         }
     }
 
+    private var offset: CGVector {
+        get { hangsFromIcon ? iconOffset : preferences.panelOffset }
+        set { if hangsFromIcon { iconOffset = newValue } else { preferences.panelOffset = newValue } }
+    }
+
     /// Keeps the window as large as its content and on the screen.
     private func layout() {
         host.view.layoutSubtreeIfNeeded()
@@ -302,8 +325,9 @@ final class PanelController {
         guard !isDragging, let screen, size.width > 0, size.height > 0 else { return }
         // The clear margin around the glass may reach beyond the screen edge.
         let glass = CGRect(origin: .zero, size: size).insetBy(dx: PanelView.margin, dy: PanelView.margin).size
-        let visible = NSRect(origin: Placement.origin(for: glass, frame: screen.frame, visible: screen.visibleFrame,
-                                                             offset: preferences.panelOffset), size: glass)
+        let origin = icon.map { Placement.origin(for: glass, below: $0, visible: screen.visibleFrame, offset: offset) }
+            ?? Placement.origin(for: glass, frame: screen.frame, visible: screen.visibleFrame, offset: offset)
+        let visible = NSRect(origin: origin, size: glass)
         let frame = visible.insetBy(dx: -PanelView.margin, dy: -PanelView.margin)
         guard frame != panel.frame else { return }
         panel.setFrame(frame, display: true)

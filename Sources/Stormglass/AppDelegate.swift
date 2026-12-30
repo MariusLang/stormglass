@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var machine = TriggerMachine()
     private lazy var panel = PanelController(sampler: Sampler(), preferences: preferences)
     private let modifiers = ModifierWatcher()
+    /// Nil unless the setting is on.
+    private var menuBarItem: MenuBarItem?
     private var autoClose: Timer?
     private lazy var settings = SettingsWindow(preferences: preferences, updater: updater, app: self)
     private lazy var welcome = WelcomeWindow(preferences: preferences, updater: updater, app: self)
@@ -41,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if openedByURL { settings.refreshNote() }
         observeInterruptions()
         connectPanel()
+        updateMenuBarItem()
         updater.onAvailable = { [weak self] byHand in self?.updateWindow.show(activate: byHand) }
         updater.relaunch = { [weak self] in self?.openCopyOnDisk() }
         updater.schedule()
@@ -150,6 +153,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    // MARK: Menu bar
+
+    /// Adds or removes the icon, whichever the setting asks for.
+    func updateMenuBarItem() {
+        guard preferences.showsMenuBarItem != (menuBarItem != nil) else { return }
+        guard preferences.showsMenuBarItem else {
+            // Even a pinned one: without the icon nothing would be left to close it with.
+            if panel.hangsFromIcon { send(.dismiss) }
+            menuBarItem?.remove()
+            menuBarItem = nil
+            return
+        }
+        let item = MenuBarItem()
+        item.onClick = { [weak self] icon in
+            self?.panel.hang(from: icon)
+            self?.send(.toggle(expanded: false))
+        }
+        item.onClickOutside = { [weak self] in self?.send(.dismiss) }
+        item.onSettings = { [weak self] in self?.openSettings() }
+        item.onRemove = { [weak self] in
+            self?.preferences.showsMenuBarItem = false
+            self?.updateMenuBarItem()
+        }
+        menuBarItem = item
+        adapt()
+    }
+
     // MARK: Panel
 
     private func connectPanel() {
@@ -219,14 +249,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Next to a pinned panel the user works on, so there the keys count only with the pointer on it.
         case .latched: modifiers.mode = panel.isPinned && !panel.isHovered ? .off : .taps
         }
+        menuBarItem?.watchesOutsideClicks = panel.isVisible && panel.hangsFromIcon && !panel.isPinned
         scheduleAutoClose()
     }
 
     private func scheduleAutoClose() {
         autoClose?.invalidate()
         autoClose = nil
-        // Neither a pinned panel nor one under the pointer goes away by itself.
-        if panel.isPinned { return }
+        // Neither a pinned panel nor one under the pointer goes away by itself, and one below the icon waits for a click.
+        if panel.isPinned || panel.hangsFromIcon { return }
         if panel.isHovered, case .latched = machine.state { return }
         // Listening takes longer than looking, and VoiceOver's cursor does not count as the pointer.
         if NSWorkspace.shared.isVoiceOverEnabled, case .latched = machine.state { return }

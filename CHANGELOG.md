@@ -2,6 +2,10 @@
 
 The website and the update window show the points of the newest version.
 
+## Next
+
+- Stormglass can have an icon in the menu bar: click it and the panel opens right below. It is off at first; turn it on in Settings with "Show in menu bar".
+
 ## 1.1
 
 - Stormglass checks for a new version every 7 days and asks before it installs one. You can turn this off.

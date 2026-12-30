@@ -5,10 +5,12 @@ import Testing
 @MainActor
 struct PanelControlsTests {
     /// The buttons once kept the empty actions they were first drawn with, until something redrew them.
-    @Test func buttonsUseActionsSetAfterTheyWereDrawn() {
+    /// Below the menu bar icon there is no close button.
+    @Test(arguments: [true, false]) func buttonsUseActionsSetAfterTheyWereDrawn(showsClose: Bool) {
         _ = NSApplication.shared
-        let model = ControlsModel()
-        let window = NSPanel(contentRect: NSRect(x: -4000, y: -4000, width: ControlsView.size.width, height: ControlsView.size.height),
+        let model = ControlsModel(), size = ControlsView.size(showsClose: showsClose)
+        model.showsClose = showsClose
+        let window = NSPanel(contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = ClickThroughHost(rootView: ControlsView(model: model))
@@ -32,6 +34,6 @@ struct PanelControlsTests {
             }
         }
         RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
-        #expect(clicked == ["expand", "pin", "settings", "close"])
+        #expect(clicked == ["expand", "pin", "settings"] + (showsClose ? ["close"] : []))
     }
 }

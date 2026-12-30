@@ -155,6 +155,37 @@ struct PlacementTests {
         #expect(narrow.contains(CGRect(origin: Placement.beside(panel, size: size, frame: narrow, visible: narrow), size: size)))
     }
 
+    @Test func hangsBelowTheIcon() {
+        let size = CGSize(width: 440, height: 370)
+        let icon = CGRect(x: 1000, y: 949, width: 30, height: 33)
+        let place = CGRect(origin: Placement.origin(for: size, below: icon, visible: visible), size: size)
+        #expect(place.midX == icon.midX)
+        #expect(place.maxY == 943)
+        // The top edge stays when the panel grows.
+        let tall = CGSize(width: 440, height: 640)
+        #expect(Placement.origin(for: tall, below: icon, visible: visible).y + tall.height == place.maxY)
+        // Dragged down and to the left.
+        let dragged = Placement.origin(for: size, below: icon, visible: visible, offset: CGVector(dx: -100, dy: -50))
+        #expect(dragged == CGPoint(x: place.minX - 100, y: place.minY - 50))
+    }
+
+    @Test func staysOnScreenBelowAnIconInTheCorner() {
+        let size = CGSize(width: 440, height: 370)
+        for x in [0.0, 1482] {
+            let icon = CGRect(x: x, y: 949, width: 30, height: 33)
+            #expect(visible.contains(CGRect(origin: Placement.origin(for: size, below: icon, visible: visible), size: size)))
+        }
+    }
+
+    @Test func iconOnTheScreenThatWasClicked() {
+        let icon = CGRect(x: 1000, y: 949, width: 30, height: 33)
+        #expect(Placement.icon(icon, clickedAt: CGPoint(x: 1010, y: 960), on: frame) == icon)
+        let second = CGRect(x: -1920, y: -200, width: 1920, height: 1080)
+        let there = Placement.icon(icon, clickedAt: CGPoint(x: -300, y: 870), on: second)
+        #expect(there.midX == -300)
+        #expect(there.maxY == second.maxY)
+    }
+
     @Test func tooTallKeepsTheTop() {
         let o = Placement.origin(for: CGSize(width: 400, height: 2000), frame: frame, visible: visible)
         #expect(o.y + 2000 <= visible.maxY)
@@ -212,6 +243,8 @@ struct ShortcutTests {
         #expect(first.shortcut == .standard)
         #expect(first.autoCloseSeconds == 20)
         #expect(!first.escCloses)
+        #expect(!first.showsMenuBarItem)
+        first.showsMenuBarItem = true
         first.shortcut = shortcut(10, controlKey)
         first.autoCloseSeconds = 5
         #expect(first.panelOffset == .zero)
@@ -219,6 +252,9 @@ struct ShortcutTests {
         let second = Preferences(defaults: defaults)
         #expect(second.shortcut == shortcut(10, controlKey))
         #expect(second.autoCloseSeconds == 5)
+        #expect(second.showsMenuBarItem)
+        second.showsMenuBarItem = false
+        #expect(!Preferences(defaults: defaults).showsMenuBarItem)
         #expect(second.panelOffset == CGVector(dx: -30, dy: 12))
         defaults.set(-4, forKey: "shortcutKeyCode")
         defaults.set(-1, forKey: "autoCloseSeconds")

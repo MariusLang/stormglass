@@ -32,7 +32,8 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     private func make() -> NSWindow {
         let view = SettingsView(preferences: preferences, recorder: recorder, loginItem: loginItem, updater: updater,
                                 showPanel: { [weak self] in self?.app?.send(.show(expanded: false)) },
-                                practise: { [weak self] in self?.app?.showWelcome() })
+                                practise: { [weak self] in self?.app?.showWelcome() },
+                                updateMenuBarItem: { [weak self] in self?.app?.updateMenuBarItem() })
         let host = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: host)
         window.styleMask = [.titled, .closable]
@@ -63,6 +64,7 @@ struct SettingsView: View {
     let updater: Updater
     let showPanel: () -> Void
     let practise: () -> Void
+    let updateMenuBarItem: () -> Void
 
     var body: some View {
         Form {
@@ -81,6 +83,14 @@ struct SettingsView: View {
                     Text("Close with Esc")
                     Text("While the panel is open, Esc does not reach the app you are working in.")
                 }
+            }
+
+            Section {
+                Toggle(isOn: $preferences.showsMenuBarItem) {
+                    Text("Show in menu bar")
+                    Text("Click the icon to open the panel below it. It stays open until you click the icon again or anywhere else.")
+                }
+                .onChange(of: preferences.showsMenuBarItem) { updateMenuBarItem() }
             }
 
             Section {
@@ -107,7 +117,7 @@ struct SettingsView: View {
                 if let error = loginItem.error { NoteText(note: .problem(error)) }
             } footer: {
                 VStack(alignment: .leading, spacing: 12) {
-                Text("Stormglass has no icon in the Dock or the menu bar. Open it again to get back here.")
+                Text("Stormglass has no icon in the Dock\(preferences.showsMenuBarItem ? "" : " or the menu bar"). Open it again to get back here.")
                     .foregroundStyle(.secondary)
                 HStack {
                     Button("Quit Stormglass") { NSApp.terminate(nil) }

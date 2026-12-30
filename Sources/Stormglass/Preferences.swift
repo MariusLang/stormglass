@@ -9,6 +9,7 @@ final class Preferences {
         static let keyCode = "shortcutKeyCode", modifiers = "shortcutModifiers"
         static let escCloses = "escCloses", autoClose = "autoCloseSeconds", welcomed = "welcomed"
         static let checksForUpdates = "checksForUpdates", lastUpdateCheck = "lastUpdateCheck"
+        static let showsMenuBarItem = "showsMenuBarItem"
         static let offsetX = "panelOffsetX", offsetY = "panelOffsetY"
     }
 
@@ -29,6 +30,8 @@ final class Preferences {
             defaults.set(panelOffset.dy, forKey: Key.offsetY)
         }
     }
+    /// Off unless asked for.
+    var showsMenuBarItem: Bool { didSet { defaults.set(showsMenuBarItem, forKey: Key.showsMenuBarItem) } }
     var checksForUpdates: Bool { didSet { defaults.set(checksForUpdates, forKey: Key.checksForUpdates) } }
     var lastUpdateCheck: Date? { didSet { defaults.set(lastUpdateCheck, forKey: Key.lastUpdateCheck) } }
     var welcomed: Bool { didSet { defaults.set(welcomed, forKey: Key.welcomed) } }
@@ -47,6 +50,7 @@ final class Preferences {
         autoCloseSeconds = Self.autoCloseChoices.contains(seconds) ? seconds : 20
         let dx = defaults.double(forKey: Key.offsetX), dy = defaults.double(forKey: Key.offsetY)
         panelOffset = dx.isFinite && dy.isFinite ? CGVector(dx: dx, dy: dy) : .zero
+        showsMenuBarItem = defaults.bool(forKey: Key.showsMenuBarItem)
         checksForUpdates = defaults.object(forKey: Key.checksForUpdates) as? Bool ?? true
         lastUpdateCheck = defaults.object(forKey: Key.lastUpdateCheck) as? Date
         welcomed = defaults.bool(forKey: Key.welcomed)
